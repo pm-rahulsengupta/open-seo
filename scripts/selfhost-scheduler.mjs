@@ -70,8 +70,9 @@ export async function runSelfhostScheduler(options) {
     log = console.warn,
   } = options;
   const health = new URL("/api/health", scheduledUrl(port));
+  const readyAttempts = Number(process.env.SCHEDULER_READY_ATTEMPTS ?? 150);
   let ready = false;
-  for (let attempt = 0; attempt < 30 && !signal.aborted; attempt++) {
+  for (let attempt = 0; attempt < readyAttempts && !signal.aborted; attempt++) {
     try {
       const response = await fetchImpl(health, {
         redirect: "manual",
@@ -134,9 +135,9 @@ async function serveWithScheduler() {
   });
   try {
     await runSelfhostScheduler({ port, signal: stop.signal });
-  } catch {
+  } catch (error) {
     if (!stop.signal.aborted) {
-      console.error("[scheduler] Local scheduler stopped unexpectedly.");
+      console.error("[scheduler] Local scheduler stopped unexpectedly:", error);
       process.exitCode = 1;
       shutdown();
     }
